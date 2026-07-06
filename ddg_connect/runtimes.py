@@ -106,15 +106,19 @@ def install_hermes(set_default: bool = False) -> dict:
         shutil.copy2(p, f"{p}.bak.{int(time.time())}")
         cfg = yaml.safe_load(p.read_text()) or {}
     model = cfg.setdefault("model", {})
-    # additive, polite: register the custom endpoint; only take over 'default' if unset.
-    model["provider"] = model.get("provider") or "custom"
-    model["base_url"] = ROUTER_URL
+    # polite: only wire the router if no provider is set, so we never repoint an
+    # existing provider's base_url (which would break e.g. an OpenRouter setup).
+    wired = False
+    if not model.get("provider"):
+        model["provider"] = "custom"
+        model["base_url"] = ROUTER_URL
+        wired = True
     set_it = False
-    if set_default and not model.get("default"):
+    if wired and set_default and not model.get("default"):
         model["default"] = "glm-4.5-air"
         set_it = True
     p.write_text(yaml.safe_dump(cfg, sort_keys=False))
-    return {"target": "hermes", "type": "native", "config": str(p), "set_default": set_it}
+    return {"target": "hermes", "type": "native", "config": str(p), "wired": wired, "set_default": set_it}
 
 
 ALL = ["openclaw", "hermes", "claude", "opencode", "codex", "kimi"]
