@@ -59,3 +59,38 @@ def test_hermes_native(home):
 def test_all_targets_install(home):
     for t in runtimes.ALL:
         runtimes.install_target(t)
+
+
+def test_mcp_uninstall_roundtrip(home):
+    runtimes.install_target("codex")
+    r = runtimes.uninstall_target("codex")
+    assert set(r["removed"]) == {"ddg", "opentine"}
+    cfg = json.loads((home / ".codex/mcp_servers.json").read_text())
+    assert "ddg" not in cfg["mcpServers"] and "opentine" not in cfg["mcpServers"]
+
+
+def test_pi_uninstall_reverts_default(home):
+    runtimes.install_target("openclaw")
+    runtimes.uninstall_target("openclaw")
+    cfg = json.loads((home / ".pi/agent/models.json").read_text())
+    assert "ddg" not in cfg.get("providers", {})
+    assert cfg.get("agents", {}).get("defaults", {}).get("model", {}).get("primary") is None
+
+
+def test_hermes_uninstall_reverts_only_our_wiring(home):
+    runtimes.install_target("hermes")  # fresh -> we wire it
+    runtimes.uninstall_target("hermes")
+    import yaml
+    m = (yaml.safe_load((home / ".hermes/cli-config.yaml").read_text()) or {}).get("model", {})
+    assert m.get("provider") is None and m.get("base_url") is None
+
+
+def test_hermes_uninstall_preserves_user_provider(home, monkeypatch):
+    import yaml
+    p = home / ".hermes/cli-config.yaml"
+    p.parent.mkdir(parents=True)
+    p.write_text(yaml.safe_dump({"model": {"provider": "openrouter", "base_url": "https://openrouter.ai/api/v1"}}))
+    runtimes.install_target("hermes")   # must NOT wire (provider already set)
+    runtimes.uninstall_target("hermes")  # must NOT touch their provider
+    m = yaml.safe_load(p.read_text())["model"]
+    assert m["provider"] == "openrouter" and "openrouter.ai" in m["base_url"]

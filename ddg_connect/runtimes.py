@@ -132,3 +132,59 @@ def install_target(target: str, set_default: bool = True) -> dict:
     if target == "hermes":
         return install_hermes(set_default=set_default)
     raise ValueError(f"unknown target: {target}")
+
+
+def uninstall_mcp(target: str) -> dict:
+    rel, key = _MCP[target]
+    p = _home() / rel
+    if not p.exists():
+        return {"target": target, "type": "mcp", "removed": []}
+    cfg = _load_json(p)
+    servers = cfg.get(key, {})
+    removed = [s for s in ("ddg", "opentine") if servers.pop(s, None) is not None]
+    _backup_write(p, cfg)
+    return {"target": target, "type": "mcp", "removed": removed}
+
+
+def uninstall_pi() -> dict:
+    p = _home() / ".pi/agent/models.json"
+    if not p.exists():
+        return {"target": "openclaw", "removed": False}
+    cfg = _load_json(p)
+    removed = cfg.get("providers", {}).pop("ddg", None) is not None
+    model = cfg.get("agents", {}).get("defaults", {}).get("model", {})
+    if model.get("primary") == "ddg/auto":
+        model.pop("primary", None)
+    _backup_write(p, cfg)
+    return {"target": "openclaw", "removed": removed}
+
+
+def uninstall_hermes() -> dict:
+    import yaml
+
+    p = _home() / ".hermes/cli-config.yaml"
+    if not p.exists():
+        return {"target": "hermes", "removed": False}
+    cfg = yaml.safe_load(p.read_text()) or {}
+    model = cfg.get("model", {})
+    removed = False
+    # only revert what WE wired (custom provider pointed at the router)
+    if model.get("provider") == "custom" and model.get("base_url") == ROUTER_URL:
+        model.pop("provider", None)
+        model.pop("base_url", None)
+        if model.get("default") == "glm-4.5-air":
+            model.pop("default", None)
+        removed = True
+    shutil.copy2(p, f"{p}.bak.{int(time.time())}")
+    p.write_text(yaml.safe_dump(cfg, sort_keys=False))
+    return {"target": "hermes", "removed": removed}
+
+
+def uninstall_target(target: str) -> dict:
+    if target in _MCP:
+        return uninstall_mcp(target)
+    if target == "openclaw":
+        return uninstall_pi()
+    if target == "hermes":
+        return uninstall_hermes()
+    raise ValueError(f"unknown target: {target}")

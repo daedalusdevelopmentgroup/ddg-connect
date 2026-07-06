@@ -7,6 +7,7 @@ x402, USDC on Base) plus **opentine** run-recording.
 pip install ddg-connect
 ddg-router &                       # local x402-paying proxy (free-trial by default)
 ddg-connect install --target all   # or: openclaw | hermes | claude | opencode | codex | kimi
+ddg-connect uninstall --target all # cleanly remove DDG + opentine (reverts defaults it set)
 ```
 - **OpenClaw / Hermes** → DDG wired as a native provider (through the router).
 - **Claude Code / OpenCode / Codex / Kimi** → DDG + opentine added as MCP servers.
