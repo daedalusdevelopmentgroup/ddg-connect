@@ -1,0 +1,20 @@
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ddg-connect"
+version = "0.1.0"
+description = "One installer to put DDG (+ opentine) into your agent runtimes: native provider for OpenClaw/Hermes, MCP for Claude Code/OpenCode/Codex/Kimi."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+authors = [{ name = "0xcircuitbreaker", email = "0xcircuitbreaker@protonmail.com" }]
+keywords = ["x402", "ai-agents", "mcp", "openclaw", "hermes", "opentine", "claude-code", "codex", "opencode"]
+dependencies = ["ddg-router>=0.1.0", "ddg-agent-services-mcp>=0.4.1", "opentine>=0.2.0", "pyyaml>=6.0"]
+
+[project.scripts]
+ddg-connect = "ddg_connect.__main__:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["ddg_connect"]
